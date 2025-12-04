@@ -1,9 +1,4 @@
-import {
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  Vector3,
-} from "three";
+import { BufferAttribute, BufferGeometry, Color, Vector3 } from "three";
 import type {
   AutoReport,
   ClassificationGuess,
@@ -26,7 +21,7 @@ const centroid = new Vector3();
 const helper = new Vector3();
 const upVector = new Vector3(0, 1, 0);
 
-const formatNumber = (value: number, fractionDigits = 2) =>
+export const formatNumber = (value: number, fractionDigits = 2) =>
   Number(value).toLocaleString("fr-FR", {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
@@ -82,9 +77,7 @@ export const computeModelAnalysis = (
   const center = new Vector3();
   bbox.getCenter(center);
 
-  const positions = cloned
-    .getAttribute("position")
-    .clone() as BufferAttribute;
+  const positions = cloned.getAttribute("position").clone() as BufferAttribute;
   const vertices = positions.count;
   const faces = Math.max(Math.floor(vertices / 3), 1);
 
@@ -106,8 +99,7 @@ export const computeModelAnalysis = (
   surfaceArea = Math.abs(surfaceArea);
   volume = Math.abs(volume);
 
-  const fillRatio =
-    volume / Math.max(size.x * size.y * size.z, Number.EPSILON);
+  const fillRatio = volume / Math.max(size.x * size.y * size.z, Number.EPSILON);
   const thinnessScore =
     Math.min(size.x, size.y, size.z) /
     Math.max(size.x, size.y, size.z, Number.EPSILON);
@@ -207,7 +199,10 @@ type VertexMetricMap = {
   stress: Float32Array;
 };
 
-type MetricExtremes = Record<keyof VertexMetricMap, { min: number; max: number }>;
+type MetricExtremes = Record<
+  keyof VertexMetricMap,
+  { min: number; max: number }
+>;
 
 const palettePresets: Record<HeatmapType, string[]> = {
   distance: ["#0ea5e9", "#22d3ee", "#facc15", "#f43f5e"],
@@ -259,16 +254,13 @@ const computeVertexMetrics = (
     stress: new Float32Array(vertexCount),
   };
 
-  const extremes = Object.keys(metrics).reduce(
-    (acc, key) => {
-      acc[key as keyof VertexMetricMap] = {
-        min: Number.POSITIVE_INFINITY,
-        max: Number.NEGATIVE_INFINITY,
-      };
-      return acc;
-    },
-    {} as MetricExtremes
-  );
+  const extremes = Object.keys(metrics).reduce((acc, key) => {
+    acc[key as keyof VertexMetricMap] = {
+      min: Number.POSITIVE_INFINITY,
+      max: Number.NEGATIVE_INFINITY,
+    };
+    return acc;
+  }, {} as MetricExtremes);
 
   for (let i = 0; i < vertexCount; i++) {
     helper.fromBufferAttribute(positions, i);
@@ -361,13 +353,11 @@ const mapToColors = (
     colors[i * 3 + 2] = color.b;
   }
 
-  const legend: HeatmapLegendEntry[] = [0, 0.25, 0.5, 0.75, 1].map(
-    (ratio) => ({
-      label: formatNumber(min + range * ratio, 2),
-      color: sampleGradient(ratio, palette).getStyle(),
-      value: ratio,
-    })
-  );
+  const legend: HeatmapLegendEntry[] = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
+    label: formatNumber(min + range * ratio, 2),
+    color: sampleGradient(ratio, palette).getStyle(),
+    value: ratio,
+  }));
 
   return { colors, legend };
 };
@@ -411,11 +401,13 @@ export const generateAutoReport = (analysis: ModelAnalysis): AutoReport => {
     analysis.fillRatio > 0.55
       ? "structure compacte"
       : analysis.fillRatio > 0.3
-        ? "structure équilibrée"
-        : "structure légère / creuse";
+      ? "structure équilibrée"
+      : "structure légère / creuse";
 
   const paragraphs = [
-    `Le modèle « ${analysis.filename} » contient ${analysis.faces.toLocaleString(
+    `Le modèle « ${
+      analysis.filename
+    } » contient ${analysis.faces.toLocaleString(
       "fr-FR"
     )} faces et ${analysis.vertices.toLocaleString(
       "fr-FR"
@@ -424,7 +416,9 @@ export const generateAutoReport = (analysis: ModelAnalysis): AutoReport => {
     `Typologie estimée : ${analysis.shapeHint}.`,
     `La surface totale est d'environ ${formatNumber(
       analysis.surfaceArea
-    )} u² et le volume estimé ${formatNumber(analysis.volume)} u³, indiquant une ${densityLabel}.`,
+    )} u² et le volume estimé ${formatNumber(
+      analysis.volume
+    )} u³, indiquant une ${densityLabel}.`,
   ];
 
   const recommendations: string[] = [];
@@ -510,9 +504,7 @@ export const estimatePrintableQuality = (
   };
 };
 
-export const detectRepairIssues = (
-  geometry: BufferGeometry
-): RepairIssue[] => {
+export const detectRepairIssues = (geometry: BufferGeometry): RepairIssue[] => {
   const issues: RepairIssue[] = [];
   const positions = geometry.getAttribute("position") as BufferAttribute;
   const normals = geometry.getAttribute("normal") as BufferAttribute;
@@ -687,7 +679,8 @@ export const generatePuzzleOffsets = (
       clusterDivisions - 1,
       Math.max(0, Math.floor(normalized.z * clusterDivisions))
     );
-    const clusterIndex = ix * clusterDivisions * clusterDivisions + iy * clusterDivisions + iz;
+    const clusterIndex =
+      ix * clusterDivisions * clusterDivisions + iy * clusterDivisions + iz;
     const randomness = clusters[clusterIndex];
 
     offsets[i * 3] = randomness.x;
@@ -697,4 +690,3 @@ export const generatePuzzleOffsets = (
 
   return offsets;
 };
-

@@ -47,6 +47,7 @@ import {
   createExplodedDirections,
   detectRepairIssues,
   estimatePrintableQuality,
+  formatNumber,
   generateAutoReport,
   generatePuzzleOffsets,
   readableNumber,
@@ -119,7 +120,7 @@ const HEATMAP_OPTIONS: Array<{ value: HeatmapType; label: string }> = [
 const DEFAULT_STATUS = "Glisse un STL ou importe-le pour démarrer.";
 const paintHelperVector = new Vector3();
 
-const createMaterials = () => ({
+const createMaterials = (): Record<VisualizationMode, MeshStandardMaterial | ShaderMaterial> => ({
   shaded: new MeshStandardMaterial({
     color: new Color("#f4f4f5"),
     metalness: 0.05,
@@ -166,6 +167,10 @@ const createMaterials = () => ({
       }
     `,
   }),
+  hologram: new MeshStandardMaterial({ color: new Color("#38bdf8"), wireframe: true }),
+  neon: new MeshStandardMaterial({ color: new Color("#38bdf8"), emissive: new Color("#38bdf8") }),
+  blueprint: new MeshStandardMaterial({ color: new Color("#38bdf8"), wireframe: true }),
+  retro: new MeshStandardMaterial({ color: new Color("#38bdf8") }),
 });
 
 export default function Home() {
@@ -202,7 +207,7 @@ export default function Home() {
     min: -100,
     max: 100,
   });
-  const arHitTestSourceRef = useRef<XRHitTestSource | null>(null);
+  const arHitTestSourceRef = useRef<XRHitTestSource | null | undefined>(null);
   const arReferenceSpaceRef = useRef<XRReferenceSpace | null>(null);
   const arReticleRef = useRef<Mesh | null>(null);
   const physicsEnabledRef = useRef(false);
@@ -1228,9 +1233,8 @@ export default function Home() {
       exporterRef.current = new STLExporter();
     }
     const result = exporterRef.current.parse(meshRef.current, { binary: true });
-    const blob = new Blob([result as ArrayBuffer], {
-      type: "model/stl",
-    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const blob = new Blob([result as any], { type: "model/stl" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -1299,7 +1303,12 @@ export default function Home() {
         requiredFeatures: ["local-floor", "hit-test"],
       });
       session.addEventListener("end", () => {
-        arHitTestSourceRef.current?.cancel?.();
+        const hitTestSource = arHitTestSourceRef.current;
+        if (hitTestSource) {
+          if (typeof hitTestSource.cancel === 'function') {
+            hitTestSource.cancel();
+          }
+        }
         arHitTestSourceRef.current = null;
         arReferenceSpaceRef.current = null;
         if (arReticleRef.current) {
@@ -1313,9 +1322,12 @@ export default function Home() {
       const localRefSpace = await session.requestReferenceSpace("local-floor");
       arReferenceSpaceRef.current = localRefSpace;
       const viewerSpace = await session.requestReferenceSpace("viewer");
-      arHitTestSourceRef.current = await session.requestHitTestSource({
-        space: viewerSpace,
-      });
+      if (session.requestHitTestSource) {
+        const hitTestSource = await session.requestHitTestSource({
+          space: viewerSpace,
+        });
+        arHitTestSourceRef.current = hitTestSource ?? null;
+      }
 
       session.addEventListener("select", () => {
         if (arReticleRef.current && meshRef.current) {
